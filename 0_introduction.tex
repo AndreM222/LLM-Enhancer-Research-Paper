@@ -1,0 +1,27 @@
+Vision-language models (VLMs) have made it possible to perform open-vocabulary visual detection through natural-language prompts alone, without task-specific training data or fine-tuning.
+This flexibility is especially valuable in domains where labeled data is scarce or expensive to collect, such as automated assessment of vehicle damage from photographs.
+However, the quality of VLM detections is highly sensitive to how a task is described in the prompt, and small differences in phrasing can produce large differences in detection accuracy.
+In practice, prompt design is treated as a manual, one-off process: a practitioner writes a prompt, inspects the output, and adjusts the wording by hand until results look acceptable on a small set of examples.
+
+This manual process has two related limitations.
+First, it does not scale: improvements made for one image, or one batch of images, do not automatically transfer to new images, since there is no mechanism for systematically incorporating feedback back into the prompt.
+Second, it conflates two distinct sources of error -- errors in the underlying detections, and errors in the instructions given to the model -- and corrects them together, rather than treating prompt quality itself as something that can be measured and improved over time.
+
+We propose a closed-loop pipeline that treats the \textit{prompt} as the primary object of optimization, rather than the output of any single detection run.
+Given a photograph of a damaged vehicle, a VLM (e.g., Gemini Flash) produces bounding-box detections of visible damage using a base prompt.
+A human annotator then reviews and corrects these detections through an interactive front-end, adjusting box positions in a manner similar to manual annotation tools such as YOLO labeling interfaces.
+The original prompt, together with both the uncorrected and human-corrected detections, is then passed to a second LLM acting as a judge, which is tasked with proposing a revised prompt intended to close the gap between the model's original output and the human correction.
+The revised prompt is evaluated on subsequent images, and is retained only if it outperforms its predecessor; otherwise, the previous prompt is kept and a new revision is attempted.
+Every prompt version, along with its associated detections and corrections, is logged, allowing us to trace how the prompt evolves across iterations.
+
+This design is deliberately different from approaches that repeatedly resample a fixed prompt against a single image until an acceptable output is produced.
+Such approaches improve a single result, but the underlying prompt remains unchanged and offers no benefit on the next image.
+By contrast, our pipeline accumulates improvement at the level of the prompt itself: each correction cycle contributes to a prompt that is intended to generalize across a broader and more varied set of damage photographs, rather than one tuned to a single example.
+
+The main contributions of this work are:
+\begin{itemize}
+    \item a closed-loop pipeline in which human correction signal is used not just to fix individual detections but to drive iterative revision of the underlying prompt,
+    \item a mechanism for evaluating candidate prompts against their predecessors and retaining only improvements, with full version history logged for analysis,
+    \item an application of this pipeline to the practically motivated task of vehicle damage detection from photographs, and
+    \item early observations from ongoing experiments on the pipeline's ability to converge toward prompts that generalize across diverse images, which we discuss as a basis for future quantitative evaluation.
+\end{itemize}
